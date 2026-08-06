@@ -50,6 +50,27 @@ Hosted XP requests should be the next optimization loop. Keep results and logs u
 - Source commit: `7ed9be8d6b17359be8f8f6f36de63e7aaf97b62d`
 - Cloud run: <https://github.com/SolbiatiAlessandro/coworld-cogherence/actions/runs/31129366129>
 
+## Patched-conversion hosted experiment
+
+This candidate is intentionally **not submitted to the v0.6.3 league**. It targets the separately uploaded, certified conversion-restored Coworld.
+
+- Coworld: `cogherence-conversion-test:0.1.0`
+- Coworld ID: `cow_23cc6054-513b-4d2a-ad06-4099ca685c65`
+- Coworld cloud build/upload/certification: <https://github.com/SolbiatiAlessandro/coworld-cogherence/actions/runs/31130876494>
+- Certification: all contract, image, fixture, smoke, result, replay, player, and supporting-role checks passed
+- Policy: `Buddhamaxxing:v4`
+- Policy version ID: `012ea5f3-ecf3-4b61-b543-c90c8e80440e`
+- Policy source commit: `c5077bbc1802328b90062c4929e00a6bc96598c7`
+- Policy cloud upload: <https://github.com/SolbiatiAlessandro/coworld-cogherence/actions/runs/31131706724>
+- Experience request: `xreq_978d6bee-f913-4ffb-928e-52d5f6ea97c1`
+- Episode request: `ereq_04787e41-7a06-4898-91f6-d75a04b5b2fb`
+- Seed: `0` (the four home tiles produce C, S, O, and Ge)
+- Final hearts by seat: `92, 1, 3, 0`
+- Hosted cost: `$0.027591`
+- Replay: <https://softmax-public.s3.amazonaws.com/replays/268adcc8-1911-4c5e-8522-dbb4e6abb1cc.replay>
+
+Replay verification found 40 Align orders/captures, three real mineral transfers, and three talk events. Reconstructing every treasury transition from transfers, exploits, and mint events found exactly 800 full COGS sets removed for 8,000 stored energy, with zero mismatches across all 400 Cog-turn transitions. Each seat completed 15 successful LLM decisions followed by 85 scheduled deterministic turns; there were no model-error fallbacks.
+
 ## Previous version and smoke test
 
 - Policy: `Buddhamaxxing:v1`

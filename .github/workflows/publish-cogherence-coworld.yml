@@ -91,7 +91,8 @@ jobs:
             --arg source "$SOURCE_URL" \
             '.game.name = $name | .game.owner = $owner | .game.runnable.source_url = $source' \
             coworld/dist/coworld_manifest.json > "$RUNNER_TEMP/coworld-manifest.json"
-          coworld upload-coworld "$RUNNER_TEMP/coworld-manifest.json" \
+          mv "$RUNNER_TEMP/coworld-manifest.json" coworld/dist/coworld_manifest.json
+          coworld upload-coworld coworld/dist/coworld_manifest.json \
             --wait-hosted-smoke \
             --wait-certification \
             --certification-timeout-seconds 1800 \

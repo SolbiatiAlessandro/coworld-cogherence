@@ -3,6 +3,7 @@ import WebSocket from "ws";
 import {
   decisionRationale,
   fallbackTurn,
+  MODEL_TURN_LIMIT,
   renderPrompt,
   sanitizeTurn,
   SUBMIT_TURN_TOOL,
@@ -20,6 +21,16 @@ const client = model
   : null;
 
 async function decide(observation) {
+  if (observation.turn > MODEL_TURN_LIMIT) {
+    const turn = fallbackTurn(observation.view, observation.seat);
+    console.log(JSON.stringify({
+      kind: "scheduled-fallback",
+      turn: observation.turn,
+      reason: `LLM horizon ended after turn ${MODEL_TURN_LIMIT}`,
+      orders: turn.decision.orders,
+    }));
+    return turn;
+  }
   if (!client || !model) {
     console.error(JSON.stringify({ kind: "fallback", turn: observation.turn, reason: "Bedrock model unavailable" }));
     return fallbackTurn(observation.view, observation.seat);

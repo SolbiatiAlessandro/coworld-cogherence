@@ -17,6 +17,8 @@ The deployed v0.6.3 source describes automatic COGS conversion, but its executab
 
 The system prompt contains the complete game rules, cross-checked against the knowledge base and patched engine. It states the restored conversion timing while retaining the hosted seam's remaining first-commit and equal-bid deviations. Each successful model turn logs a compact `rationale` beside the sanitized orders in the policy's private agent log; this is an evidence-based decision summary, not an unbounded hidden chain-of-thought transcript.
 
+For patched-world XP, the LLM controls the formative first 15 turns. The player then switches to its deterministic legal fallback so a full 100-turn hosted replay completes promptly even under Bedrock throttling or per-episode spend limits.
+
 ## Commands
 
 ```bash

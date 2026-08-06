@@ -36,3 +36,12 @@ python3.12 -m venv .venv
 ```
 
 Hosted XP requests should be the next optimization loop. Keep results and logs under `runs/` and record policy-version IDs here after upload.
+
+## Deployed version
+
+- Policy: `Buddhamaxxing:v1`
+- Policy version ID: `1c0c9531-9b9f-4f1d-92aa-60b4e76250d5`
+- Submission ID: `sub_07c981e3-2606-4b52-966a-139f5884defe`
+- League membership ID: `lpm_8c7c23c5-9e72-4e1d-9237-7dfc22028e5a`
+- Source commit: `6952bcb7719ca8946daa4ed6c71a70e63ca81b28`
+- Cloud run: <https://github.com/SolbiatiAlessandro/coworld-cogherence/actions/runs/31129134984>

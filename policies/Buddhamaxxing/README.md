@@ -13,9 +13,9 @@ First live-protocol LLM policy for the Softmax Cogherence league.
 
 Produce a responsive, actually LLM-backed opponent for a ladder currently dominated by one policy farming unresponsive seats. The player speaks `cogweb.player.v1`, calls hosted Bedrock through `AWS_ENDPOINT_URL_BEDROCK_RUNTIME` using `InvokeModel`, and falls back to a deterministic legal bid when the model is unavailable or throttled.
 
-The deployed v0.6.3 source describes automatic COGS conversion, but its executable path contains no mineral-to-energy conversion step. The current strategy therefore treats the initial 100 energy as finite, preserves the starting tile, minimizes upkeep, and prioritizes hearts. The LLM adapts sealed bids and may deviate only when it has concrete evidence that the live mechanics differ.
+The deployed v0.6.3 source describes automatic COGS conversion, but its executable path contains no mineral-to-energy conversion step. `Buddhamaxxing:v2` remains the policy for that league-pinned world. The current source is an XP-only candidate for a patched Coworld that restores automatic conversion: it builds a compact multi-mineral economy, trades to complete sets, selectively exploits threatened ground, and continues bidding for hearts.
 
-The system prompt contains the complete game rules, cross-checked against the knowledge base and v0.6.3 engine. It explicitly distinguishes intended conversion/first-commit mechanics from the deployed omissions. Each successful model turn logs a compact `rationale` beside the sanitized orders in the policy's private agent log; this is an evidence-based decision summary, not an unbounded hidden chain-of-thought transcript.
+The system prompt contains the complete game rules, cross-checked against the knowledge base and patched engine. It states the restored conversion timing while retaining the hosted seam's remaining first-commit and equal-bid deviations. Each successful model turn logs a compact `rationale` beside the sanitized orders in the policy's private agent log; this is an evidence-based decision summary, not an unbounded hidden chain-of-thought transcript.
 
 ## Commands
 

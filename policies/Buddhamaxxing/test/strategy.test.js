@@ -18,9 +18,12 @@ function view(overrides = {}) {
   };
 }
 
-test("fallback preserves the only tile and bids within energy", () => {
+test("fallback establishes a compact mineral base and bids within energy", () => {
   const turn = fallbackTurn(view(), 0);
-  assert.deepEqual(turn.decision.orders, [{ type: "bid", energy: 1 }]);
+  assert.deepEqual(turn.decision.orders, [
+    { type: "align", tile: "1,0", force: 2 },
+    { type: "bid", energy: 1 },
+  ]);
 });
 
 test("sanitizer bounds force, repeat cost, transfers, and bid to stored energy", () => {
@@ -52,8 +55,8 @@ test("sanitizer converts cog ids in cheap-talk messages to seat numbers", () => 
   assert.deepEqual(turn.messages, [{ to: 1, text: "truce?" }, { to: null, text: "hello" }]);
 });
 
-test("system prompt contains the complete rule families and live deviations", () => {
-  for (const phrase of ["BOARD AND MINING", "STORED ENERGY AND UPKEEP", "ORDER-SET VALIDATION", "exploit {tile}", "second-highest bid", "LIVE v0.6.3"]) {
+test("system prompt contains the complete rule families and patched economy", () => {
+  for (const phrase of ["BOARD AND MINING", "STORED ENERGY AND UPKEEP", "ORDER-SET VALIDATION", "exploit {tile}", "second-highest bid", "PATCHED ECONOMY", "automatic conversion"]) {
     assert.match(SYSTEM_PROMPT, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 });

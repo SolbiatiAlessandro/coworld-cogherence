@@ -4,7 +4,6 @@
 // game is fully reproducible from (seed, agents): no hidden state, no clocks.
 
 import type { GameState, CogId, CogState, Mineral } from "./types";
-import { MINERALS } from "./types";
 import type { Order } from "./orders";
 import type { TurnRecord, TurnEvent } from "./log";
 import type { Agent } from "../../agents/types";
@@ -66,10 +65,31 @@ export function convertCogMineral(state: GameState, cogId: CogId, mineral: Miner
   };
 }
 
-/** Run one full turn: Resolve -> Upkeep -> first-mover bonus -> advance the turn,
- *  appending a TurnRecord. `commitOrder` (cogs in the order they locked their
- *  Commits, from the live runner; omitted for scripted replays) breaks auction
- *  ties first-bidder-first, and its head earns the tempo bonus. Pure. */
+/** Auto-convert every complete COGS set held by every Cog. This runs after
+ *  Upkeep, which is operationally the start of the next turn: minerals minted
+ *  this turn become spendable energy for the next decision, preserving the
+ *  intended one-turn production lag. Incomplete minerals remain available for
+ *  trade. Pure. */
+export function autoConvertCogSets(state: GameState): GameState {
+  let cogs = state.cogs;
+  for (const cogId of state.cogOrder) {
+    const cog = state.cogs[cogId];
+    if (!cog) continue;
+    const sets = fullSets(cog.treasury);
+    if (sets < 1) continue;
+    const conv = convertSets(cog.treasury, sets);
+    if (!conv) continue;
+    if (cogs === state.cogs) cogs = { ...state.cogs };
+    cogs[cogId] = { ...cog, treasury: conv.treasury, energy: cog.energy + conv.gained };
+  }
+  return cogs === state.cogs ? state : { ...state, cogs };
+}
+
+/** Run one full turn: Resolve -> Upkeep -> auto-convert full COGS sets ->
+ *  first-mover bonus -> advance the turn, appending a TurnRecord. `commitOrder`
+ *  (cogs in the order they locked their Commits, from the live runner; omitted
+ *  for scripted replays) breaks auction ties first-bidder-first, and its head
+ *  earns the tempo bonus. Pure. */
 export function stepTurn(
   state: GameState,
   ordersByCog: Record<CogId, Order[]>,
@@ -77,9 +97,10 @@ export function stepTurn(
 ): GameState {
   const r = resolve(state, ordersByCog, commitOrder);
   const u = upkeep(r.state);
-  const award = awardFirstCommit(u.state.cogs, commitOrder?.[0]);
+  const converted = autoConvertCogSets(u.state);
+  const award = awardFirstCommit(converted.cogs, commitOrder?.[0]);
   const hearts: Record<CogId, number> = {};
-  for (const id of u.state.cogOrder) hearts[id] = award.cogs[id]!.hearts;
+  for (const id of converted.cogOrder) hearts[id] = award.cogs[id]!.hearts;
   // every order as played, ahead of its consequences — the Turn Log pairs them
   // (aligns carry their billed energy: force² + distance² + the repeat surcharge)
   const played: TurnEvent[] = state.cogOrder.flatMap((id) => {
@@ -95,7 +116,13 @@ export function stepTurn(
     events: [...played, ...r.events, ...u.events, ...(award.event ? [award.event] : [])],
     hearts,
   };
-  return { ...u.state, cogs: award.cogs, turn: state.turn + 1, phase: "negotiate", log: [...u.state.log, record] };
+  return {
+    ...converted,
+    cogs: award.cogs,
+    turn: state.turn + 1,
+    phase: "negotiate",
+    log: [...converted.log, record],
+  };
 }
 
 /** Final standings: most hearts wins; tiebreak by total wealth (stored energy

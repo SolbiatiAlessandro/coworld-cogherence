@@ -113,6 +113,28 @@ describe("cogherence on the @cogweb/core seam", () => {
     expect(anyMinerals).toBe(true);
   });
 
+  it("auto-converts full COGS sets before exposing the next hosted turn", () => {
+    let s = cogherenceGame.newGame({ seed: "7", playerCount: 4, seatNames: [] });
+    for (const [tileId, tile] of Object.entries(s.engine.tiles)) {
+      if (tile.alignment === "cog0") {
+        s.engine.tiles[tileId] = { ...tile, alignment: null, coherence: 0 };
+      }
+    }
+    s.engine.cogs.cog0!.treasury = { C: 1, O: 1, Ge: 1, S: 1 };
+
+    for (let seat = 0; seat < 4; seat++) {
+      s = cogherenceGame.applyDecision(s, seat, { orders: [] }).state;
+    }
+
+    expect(s.engine.turn).toBe(2);
+    expect(s.engine.cogs.cog0!.energy).toBe(110);
+    expect(s.engine.cogs.cog0!.treasury).toEqual({ C: 0, O: 0, Ge: 0, S: 0 });
+    expect(cogherenceGame.redact(s, 0).cogs[0]).toMatchObject({
+      energy: 110,
+      treasury: { C: 0, O: 0, Ge: 0, S: 0 },
+    });
+  });
+
   it("rejects an illegal order set through the validate-then-apply gate", () => {
     const s = cogherenceGame.newGame({ seed: "0", playerCount: 4, seatNames: [] });
 

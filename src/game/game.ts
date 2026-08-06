@@ -11,13 +11,11 @@
 //
 // PARITY NOTE: the byte-for-byte target is the pure-engine `runGame`, which calls
 // `stepTurn(state, ordersByCog)` with NO `commitOrder` — so auction ties break by
-// seat order (`cogOrder`) and NO first-commit tempo bonus is paid. We therefore
-// (1) pass `undefined` for `commitOrder` in the resolve step and (2) do NOT
-// auto-convert full COGS sets at turn start. Auto-conversion and a real
-// commit-order tempo bonus are LIVE-SERVER behaviors (see
-// `server/game-runner.ts`); folding them in here would diverge from `runGame`.
-// `committedOrder` is still tracked in the seam state (submission order) for
-// structural fidelity, but it is intentionally not handed to `stepTurn`.
+// seat order (`cogOrder`) and NO first-commit tempo bonus is paid. Full COGS sets
+// auto-convert inside the canonical `stepTurn` after Upkeep, making the resulting
+// energy visible for the next decision in BOTH paths. `committedOrder` is still
+// tracked in the seam state (submission order) for structural fidelity, but it
+// is intentionally not handed to `stepTurn`.
 
 import { z } from "zod";
 import { GameError } from "@cogweb/core";
@@ -207,7 +205,8 @@ export const cogherenceGame: Game<CoghereSeamState, CoghereDecision, CoghereView
     if (next.pending.length > 0) return { state: next };
 
     // Last seat in: run the simultaneous turn exactly as `runGame` does —
-    // stepTurn over the collected orders with NO commitOrder (see PARITY NOTE).
+    // stepTurn (including next-turn auto-conversion) over the collected orders
+    // with NO commitOrder (see PARITY NOTE).
     const ordersByCog: Record<CogId, Order[]> = {};
     for (const cid of s.engine.cogOrder) ordersByCog[cid] = next.orders[cid] ?? [];
     const engine = stepTurn(next.engine, ordersByCog);

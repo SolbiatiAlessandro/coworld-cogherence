@@ -31,6 +31,23 @@ describe("game", () => {
     expect(g.log).toHaveLength(0);
   });
 
+  it("auto-converts every complete COGS set after Upkeep for the next turn", () => {
+    const g = newGame(7, 4);
+    // Remove cog0's home tile so this fixture has no upkeep spend or mining;
+    // only its pre-existing treasury can affect the result.
+    for (const [tileId, tile] of Object.entries(g.tiles)) {
+      if (tile.alignment === "cog0") g.tiles[tileId] = { ...tile, alignment: null, coherence: 0 };
+    }
+    g.cogs.cog0!.treasury = { C: 2, O: 2, Ge: 3, S: 2 };
+
+    const next = stepTurn(g, {});
+
+    expect(next.cogs.cog0!.energy).toBe(120);
+    expect(next.cogs.cog0!.treasury).toEqual({ C: 0, O: 0, Ge: 1, S: 0 });
+    expect(g.cogs.cog0!.energy).toBe(100);
+    expect(g.cogs.cog0!.treasury).toEqual({ C: 2, O: 2, Ge: 3, S: 2 });
+  });
+
   it("awards the first committer the tempo bonus and logs a firstCommit event", () => {
     const g = newGame(7, 4);
     const without = stepTurn(g, {});

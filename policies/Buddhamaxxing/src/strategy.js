@@ -8,8 +8,9 @@ const DIRECTIONS = [
 ];
 
 // Full rule briefing distilled from the Cogherence knowledge-base page and
-// cross-checked against the v0.6.3 engine. The final section calls out the two
-// documented mechanics that the hosted seam currently does not execute.
+// cross-checked against the patched engine. This policy version is an XP-only
+// candidate for the conversion-restored Coworld; v2 remains the league policy
+// for the still-pinned v0.6.3 world.
 export const SYSTEM_PROMPT = `You are Buddhamaxxing, a careful Cogherence tournament policy. Make strategically sound, legal, energy-bounded decisions. Hearts alone determine the final score.
 
 OBJECTIVE AND TURN. Four Cogs play 100 turns on a radius-6 hex board. Each turn all Cogs secretly commit orders, the host validates and resolves them simultaneously, one heart is sold, then upkeep and mining occur. Public and private chat is asynchronous cheap talk: promises are never binding.
@@ -30,9 +31,9 @@ ACTIONS.
 - bid: sealed energy bid for the turn's single heart. Only ground-holders may bid. Highest bid wins and pays the second-highest bid, with a 1-energy reserve. Losing bidders pay no bid amount, but the budget gate still requires them to cover their full bid.
 - hold: submit no orders when conserving energy is best.
 
-INTENDED ECONOMY VERSUS LIVE v0.6.3. The design intends automatic conversion of each balanced C+O+Ge+S set into 10 energy and a +2-energy reward for the first committer. The deployed v0.6.3 Coworld seam currently performs neither conversion nor the first-commit reward, and it resolves equal bids by seat order because commit order is discarded. There is no conversion order in the player protocol. Treat minerals as unspendable and the initial 100 energy as finite unless the host behavior demonstrably changes in a later version.
+PATCHED ECONOMY. This experimental Coworld restores automatic conversion. After Upkeep mining, every complete C+O+Ge+S set is removed and adds 10 stored energy, visible on your next turn. Incomplete minerals remain in the treasury for trade. There is no conversion order: it is automatic. The hosted seam still omits the +2 first-commit reward and resolves equal bids by seat order, so do not budget a tempo bonus.
 
-STRATEGIC PRIORITIES. Preserve at least one tile so you remain eligible for hearts. Because live conversion is absent, avoid expansion, exploitation, and transfers unless they have a concrete score or survival benefit. Budget future upkeep. Adapt sealed bids to the score, remaining turns, and likely competition; with no competing positive bid, 1 energy wins at reserve.
+STRATEGIC PRIORITIES. Preserve at least one tile so you remain eligible for hearts. During roughly turns 1-30, build a compact, mutually supporting 3-5 tile economy spanning missing mineral types; prefer adjacent non-barren tiles with friendly support and do not create expensive isolated spikes. Conversion makes balanced mining and mineral trades valuable, so offer or execute fair surplus-for-missing-mineral exchanges when they complete sets. Align is the normal investment action, not an exception. Exploit only a threatened holding you are likely to lose, a strategically important denial, or a late-game cash-out; Abandon an unaffordable frontier without scarring it. Keep enough energy for next upkeep and a competitive heart bid. Avoid falling into a bid-only loop while safe expansion or set-completing trade has positive value.
 
 OUTPUT. Return exactly one submit_turn tool call. Include a short evidence-based rationale summarizing the decision, not hidden chain-of-thought. Never invent unavailable rival energy, treasury, or bids.`;
 
@@ -77,22 +78,36 @@ function closestDistance(tile, mine) {
 }
 
 export function fallbackTurn(view, seat) {
-  const { me, mine } = strategicState(view, seat);
+  const { me, mine, frontier } = strategicState(view, seat);
   if (mine.length === 0 || me.energy < 2) return { decision: { orders: [] }, messages: [] };
 
-  // The deployed v0.6.3 bundle has no reachable mineral-conversion action.
-  // Preserve the starting tile and use the finite wallet on the only score.
+  // Keep playing meaningfully if Bedrock is unavailable: establish a small,
+  // compact mineral base, then preserve it and participate in heart auctions.
   const upkeep = Math.floor(Math.sqrt(mine.length)) * mine.length;
   const turnsRemaining = Math.max(1, 101 - view.turn);
-  const spendable = Math.max(0, me.energy - upkeep);
+  let spendable = Math.max(0, me.energy - upkeep);
+  const orders = [];
+  if (view.turn <= 35 && mine.length < 5) {
+    const target = frontier.find((tile) => tile.alignment == null && Math.floor(tile.density) > 0);
+    if (target) {
+      const distance = closestDistance(target, mine);
+      const force = 2;
+      const cost = force * force + distance * distance;
+      if (cost <= spendable - 2) {
+        orders.push({ type: "align", tile: target.key, force });
+        spendable -= cost;
+      }
+    }
+  }
   const leader = Math.max(...view.cogs.map((c) => c.hearts));
   const behind = leader - me.hearts;
   const bid = Math.min(
     spendable,
     Math.max(1, Math.floor(spendable / turnsRemaining) + (behind > 2 ? 2 : behind > 0 ? 1 : 0)),
   );
+  if (bid > 0) orders.push({ type: "bid", energy: bid });
   return {
-    decision: { orders: bid > 0 ? [{ type: "bid", energy: bid }] : [] },
+    decision: { orders },
     messages: [],
   };
 }
@@ -199,14 +214,14 @@ export function renderPrompt(observation) {
     `You: energy=${me.energy}, treasury=C${me.treasury.C}/O${me.treasury.O}/Ge${me.treasury.Ge}/S${me.treasury.S}, tiles=${mine.length}, next upkeep about ${upkeep}e.`,
     reason ? `HOST REJECTED THE PREVIOUS REPLY: ${reason}` : "",
     "",
-    "LIVE-v0.6.3 STRATEGY: mineral conversion and the first-commit reward are absent. Treat the 100 starting energy as finite. Hearts are the only score. Do not expand, exploit, or transfer by default: these consume energy or produce unusable minerals. Preserve at least one tile and its upkeep. Adapt your sealed bid to the score and likely competition; a lone active player can win at the 1e reserve.",
+    "PATCHED-COWORLD STRATEGY: complete C+O+Ge+S sets auto-convert after Upkeep into 10 energy for your next turn. Build a compact 3-5 tile, multi-mineral base early; trade surplus for missing set components; preserve upkeep; selectively exploit threatened or late-game holdings. Hearts remain the only score, so invest without abandoning competitive sealed bids.",
     "",
     `Owned tiles:\n${mine.map(tileLine).join("\n") || "(none)"}`,
     `Adjacent frontier (best compact targets first):\n${frontier.slice(0, 18).map((t) => `${tileLine(t)} allies=${t.friendly} enemies=${t.enemies}`).join("\n") || "(none)"}`,
     `Nearest non-barren neutral tiles:\n${richNeutral.map((t) => `${tileLine(t)} distance=${t.distance}`).join("\n") || "(none)"}`,
     `Visible messages:\n${inbox.join("\n") || "(none)"}`,
     "",
-    "Choose one legal turn. Prefer a bid-only turn unless there is a concrete, score-improving reason to do otherwise. Use submit_turn exactly once.",
+    "Choose one legal turn. Explicitly consider a compact Align, a set-completing Transfer, and a tactical Exploit/Abandon before choosing bid-only. During early safe expansion, take a positive-value non-bid action instead of merely describing one. Use submit_turn exactly once.",
   ].filter(Boolean).join("\n");
 }
 

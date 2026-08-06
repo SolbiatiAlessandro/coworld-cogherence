@@ -1,4 +1,4 @@
-# Cogherence LLM Policy
+# Buddhamaxxing
 
 First live-protocol LLM policy for the Softmax Cogherence league.
 
@@ -6,8 +6,8 @@ First live-protocol LLM policy for the Softmax Cogherence league.
 - Coworld: `cow_aab74711-ae80-4f46-9a0d-cd6c30bbb72e` (`cogherence` v0.6.3)
 - Game guide: <https://github.com/Metta-AI/coworld-cogherence>
 - Local research context: `../../../../alignment-knowledge-base/wiki/concepts/cogherence.md`
-- Image tag: `cogherence-llm-policy:latest`
-- Policy name: `yudialex-cogherence-llm`
+- Image tag: `buddhamaxxing:latest`
+- Policy name: `Buddhamaxxing`
 
 ## Objective and current strategy
 
@@ -20,17 +20,17 @@ The deployed v0.6.3 source describes automatic COGS conversion, but its executab
 ```bash
 npm ci
 npm test
-docker build --platform=linux/amd64 -t cogherence-llm-policy:latest .
+docker build --platform=linux/amd64 -t buddhamaxxing:latest .
 
 python3.12 -m venv .venv
 .venv/bin/pip install 'coworld[auth]==0.1.35'
 .venv/bin/softmax login
-.venv/bin/coworld upload-policy cogherence-llm-policy:latest \
-  --name yudialex-cogherence-llm \
+.venv/bin/coworld upload-policy buddhamaxxing:latest \
+  --name Buddhamaxxing \
   --use-bedrock \
   --bedrock-model us.anthropic.claude-haiku-4-5-20251001-v1:0
 
-.venv/bin/coworld submit yudialex-cogherence-llm \
+.venv/bin/coworld submit Buddhamaxxing \
   --league league_c11f80e8-877e-471b-abd2-d91041ec24bf \
   --no-open-browser
 ```

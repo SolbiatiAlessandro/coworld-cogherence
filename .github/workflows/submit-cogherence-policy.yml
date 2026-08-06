@@ -1,4 +1,4 @@
-name: Submit Cogherence LLM policy
+name: Submit Buddhamaxxing
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: submit-cogherence-llm-policy
+  group: submit-buddhamaxxing
   cancel-in-progress: false
 
 jobs:
@@ -21,9 +21,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      POLICY_DIR: policies/yudialex-cogherence-llm
-      POLICY_IMAGE: cogherence-llm-policy:latest
-      POLICY_NAME: yudialex-cogherence-llm
+      POLICY_DIR: policies/Buddhamaxxing
+      POLICY_IMAGE: buddhamaxxing:latest
+      POLICY_NAME: Buddhamaxxing
       LEAGUE_ID: league_c11f80e8-877e-471b-abd2-d91041ec24bf
       BEDROCK_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
 

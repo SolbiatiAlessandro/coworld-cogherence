@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fallbackTurn, sanitizeTurn } from "../src/strategy.js";
+import { decisionRationale, fallbackTurn, sanitizeTurn, SYSTEM_PROMPT } from "../src/strategy.js";
 
 function view(overrides = {}) {
   return {
@@ -50,4 +50,16 @@ test("sanitizer will not abandon the last tile", () => {
 test("sanitizer converts cog ids in cheap-talk messages to seat numbers", () => {
   const turn = sanitizeTurn({ bid: 1, messages: [{ to: "cog1", text: "truce?" }, { to: "public", text: "hello" }] }, view(), 0);
   assert.deepEqual(turn.messages, [{ to: 1, text: "truce?" }, { to: null, text: "hello" }]);
+});
+
+test("system prompt contains the complete rule families and live deviations", () => {
+  for (const phrase of ["BOARD AND MINING", "STORED ENERGY AND UPKEEP", "ORDER-SET VALIDATION", "exploit {tile}", "second-highest bid", "LIVE v0.6.3"]) {
+    assert.match(SYSTEM_PROMPT, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+});
+
+test("decision rationale is compact and single-line", () => {
+  assert.equal(decisionRationale({ rationale: "  Bid 3 because\nwe trail.  " }), "Bid 3 because we trail.");
+  assert.equal(decisionRationale({}), "No rationale supplied");
+  assert.equal(decisionRationale({ rationale: "x".repeat(700) }).length, 500);
 });

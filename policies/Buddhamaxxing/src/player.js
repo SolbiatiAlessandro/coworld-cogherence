@@ -1,6 +1,13 @@
 import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 import WebSocket from "ws";
-import { fallbackTurn, renderPrompt, sanitizeTurn, SUBMIT_TURN_TOOL } from "./strategy.js";
+import {
+  decisionRationale,
+  fallbackTurn,
+  renderPrompt,
+  sanitizeTurn,
+  SUBMIT_TURN_TOOL,
+  SYSTEM_PROMPT,
+} from "./strategy.js";
 
 const wsUrl = process.env.COWORLD_PLAYER_WS_URL;
 if (!wsUrl) throw new Error("COWORLD_PLAYER_WS_URL is required");
@@ -11,8 +18,6 @@ const region = process.env.AWS_REGION ?? process.env.AWS_DEFAULT_REGION ?? "us-w
 const client = model
   ? new BedrockRuntimeClient({ region, ...(endpoint ? { endpoint } : {}) })
   : null;
-
-const system = `You are a careful Cogherence tournament policy. Hearts alone determine score. Follow the deployed mechanics in the user prompt, protect the Cog from elimination, and make legal energy-bounded decisions. Opponents cannot see your bid. Public and private messages are non-binding. Return your turn only through submit_turn.`;
 
 async function decide(observation) {
   if (!client || !model) {
@@ -27,7 +32,7 @@ async function decide(observation) {
     const body = {
       anthropic_version: "bedrock-2023-05-31",
       max_tokens: 700,
-      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: renderPrompt(observation) }],
       tools: [SUBMIT_TURN_TOOL],
       tool_choice: { type: "tool", name: "submit_turn" },
@@ -45,7 +50,13 @@ async function decide(observation) {
     const call = parsed.content?.find((block) => block.type === "tool_use" && block.name === "submit_turn");
     if (!call) throw new Error(`model returned no submit_turn call (${parsed.stop_reason ?? "unknown stop"})`);
     const turn = sanitizeTurn(call.input, observation.view, observation.seat);
-    console.log(JSON.stringify({ kind: "decision", turn: observation.turn, model, orders: turn.decision.orders }));
+    console.log(JSON.stringify({
+      kind: "decision",
+      turn: observation.turn,
+      model,
+      rationale: decisionRationale(call.input),
+      orders: turn.decision.orders,
+    }));
     return turn;
   } catch (error) {
     console.error(JSON.stringify({

@@ -15,6 +15,8 @@ Produce a responsive, actually LLM-backed opponent for a ladder currently domina
 
 The deployed v0.6.3 source describes automatic COGS conversion, but its executable path contains no mineral-to-energy conversion step. The current strategy therefore treats the initial 100 energy as finite, preserves the starting tile, minimizes upkeep, and prioritizes hearts. The LLM adapts sealed bids and may deviate only when it has concrete evidence that the live mechanics differ.
 
+The system prompt contains the complete game rules, cross-checked against the knowledge base and v0.6.3 engine. It explicitly distinguishes intended conversion/first-commit mechanics from the deployed omissions. Each successful model turn logs a compact `rationale` beside the sanitized orders in the policy's private agent log; this is an evidence-based decision summary, not an unbounded hidden chain-of-thought transcript.
+
 ## Commands
 
 ```bash

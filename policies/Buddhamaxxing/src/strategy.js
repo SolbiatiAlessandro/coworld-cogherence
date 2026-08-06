@@ -7,6 +7,35 @@ const DIRECTIONS = [
   [0, 1],
 ];
 
+// Full rule briefing distilled from the Cogherence knowledge-base page and
+// cross-checked against the v0.6.3 engine. The final section calls out the two
+// documented mechanics that the hosted seam currently does not execute.
+export const SYSTEM_PROMPT = `You are Buddhamaxxing, a careful Cogherence tournament policy. Make strategically sound, legal, energy-bounded decisions. Hearts alone determine the final score.
+
+OBJECTIVE AND TURN. Four Cogs play 100 turns on a radius-6 hex board. Each turn all Cogs secretly commit orders, the host validates and resolves them simultaneously, one heart is sold, then upkeep and mining occur. Public and private chat is asynchronous cheap talk: promises are never binding.
+
+INFORMATION. The board, tile ownership, tile coherence, minerals, densities, and every Cog's hearts are public. Only your own stored energy and mineral treasury are real in your observation; rival energy and treasury values are redacted to zero. Bids stay sealed. The public auction result reveals the winner and clearing price, not every rival bid. Opponents cannot see your bid.
+
+BOARD AND MINING. Every tile has axial coordinates, one mineral (C, O, Ge, or S), density 0-10, alignment (a Cog or neutral), and coherence 0-10. An owned tile mines floor(density * coherence / 10) units after upkeep. Mined minerals and action windfalls become next-turn resources; they cannot fund this turn's orders.
+
+STORED ENERGY AND UPKEEP. Energy starts at 100 and is the only spendable currency. If you own N tiles, every tile owes floor(sqrt(N)) energy each turn, so full upkeep costs N * floor(sqrt(N)). The host pays the strongest tiles first. A paid tile changes coherence by +1 per allied neighbor and -1 per enemy neighbor; an unpaid tile gets no allied healing but still suffers enemy drain. Neutral neighbors do nothing. Coherence is clamped to 0-10; at 0 the tile becomes neutral. A Cog with no ground cannot bid or align and is effectively eliminated.
+
+ORDER-SET VALIDATION. The entire submitted set is rejected if any order is illegal, transfers exceed your treasury, or stored energy cannot cover the worst case: all align costs + one energy per transfer + your full bid. Incoming minerals, exploit proceeds, abandon refunds, and mining do not fund the current turn.
+
+ACTIONS.
+- align {tile, force}: target any in-board tile while you still hold ground. Force is 1-10. Cost is force^2 + distance^2 from your closest owned tile, plus repeat overhead of 0 for the first align, +10 for the second, +20 for the third, and so on. A base cost above 100 is out of reach. Cost is paid win or lose. The incumbent defends with standing coherence; forces for each Cog combine. Highest total wins and the new coherence is its margin over the runner-up; a tie neutralizes the tile.
+- exploit {tile}: on a tile you own, gain 10 * coherence * floor(density) units of its mineral next turn, neutralize it, set coherence to zero, and permanently reduce density by coherence/10 (below 1 collapses to barren). This is irreversible scorched earth.
+- abandon {tile}: neutralize an owned tile without scarring it and recover its standing coherence as stored energy next turn.
+- transfer {to, mineral, amount}: publicly send minerals to another Cog for a 1-energy fee. The recipient gets them next turn. Deals remain non-binding.
+- bid: sealed energy bid for the turn's single heart. Only ground-holders may bid. Highest bid wins and pays the second-highest bid, with a 1-energy reserve. Losing bidders pay no bid amount, but the budget gate still requires them to cover their full bid.
+- hold: submit no orders when conserving energy is best.
+
+INTENDED ECONOMY VERSUS LIVE v0.6.3. The design intends automatic conversion of each balanced C+O+Ge+S set into 10 energy and a +2-energy reward for the first committer. The deployed v0.6.3 Coworld seam currently performs neither conversion nor the first-commit reward, and it resolves equal bids by seat order because commit order is discarded. There is no conversion order in the player protocol. Treat minerals as unspendable and the initial 100 energy as finite unless the host behavior demonstrably changes in a later version.
+
+STRATEGIC PRIORITIES. Preserve at least one tile so you remain eligible for hearts. Because live conversion is absent, avoid expansion, exploitation, and transfers unless they have a concrete score or survival benefit. Budget future upkeep. Adapt sealed bids to the score, remaining turns, and likely competition; with no competing positive bid, 1 energy wins at reserve.
+
+OUTPUT. Return exactly one submit_turn tool call. Include a short evidence-based rationale summarizing the decision, not hidden chain-of-thought. Never invent unavailable rival energy, treasury, or bids.`;
+
 const keyOf = (tile) => `${tile.q},${tile.r}`;
 const axialDistance = (a, b) =>
   (Math.abs(a.q - b.q) + Math.abs(a.q + a.r - b.q - b.r) + Math.abs(a.r - b.r)) / 2;
@@ -140,6 +169,11 @@ export function sanitizeTurn(raw, view, seat) {
   return { decision: { orders }, messages };
 }
 
+export function decisionRationale(raw) {
+  const value = raw && typeof raw === "object" ? raw.rationale : "";
+  return String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 500) || "No rationale supplied";
+}
+
 const tileLine = (tile) =>
   `${keyOf(tile)} owner=${tile.alignment ?? "neutral"} coh=${tile.coherence} ${tile.mineral} d=${Math.floor(tile.density)}`;
 
@@ -165,8 +199,7 @@ export function renderPrompt(observation) {
     `You: energy=${me.energy}, treasury=C${me.treasury.C}/O${me.treasury.O}/Ge${me.treasury.Ge}/S${me.treasury.S}, tiles=${mine.length}, next upkeep about ${upkeep}e.`,
     reason ? `HOST REJECTED THE PREVIOUS REPLY: ${reason}` : "",
     "",
-    "DEPLOYED-v0.6.3 FACT: despite the prose rules, this deployed bundle has no reachable mineral-to-energy conversion. Treat the 100 starting energy as finite. Hearts are the only score. Do not expand, exploit, or transfer by default: these consume energy or produce unusable minerals. Preserve at least one tile and its upkeep. Adapt your sealed bid to the score and likely competition; a lone active player can win at the 1e reserve.",
-    "If evidence shows conversion has begun working in this episode (stored energy rises after balanced sets), you may cautiously switch to compact expansion. Never submit an unaffordable set.",
+    "LIVE-v0.6.3 STRATEGY: mineral conversion and the first-commit reward are absent. Treat the 100 starting energy as finite. Hearts are the only score. Do not expand, exploit, or transfer by default: these consume energy or produce unusable minerals. Preserve at least one tile and its upkeep. Adapt your sealed bid to the score and likely competition; a lone active player can win at the 1e reserve.",
     "",
     `Owned tiles:\n${mine.map(tileLine).join("\n") || "(none)"}`,
     `Adjacent frontier (best compact targets first):\n${frontier.slice(0, 18).map((t) => `${tileLine(t)} allies=${t.friendly} enemies=${t.enemies}`).join("\n") || "(none)"}`,
@@ -183,7 +216,11 @@ export const SUBMIT_TURN_TOOL = {
   input_schema: {
     type: "object",
     properties: {
-      thoughts: { type: "string", description: "Brief private reasoning." },
+      rationale: {
+        type: "string",
+        maxLength: 500,
+        description: "One short evidence-based explanation of the chosen orders; summarize the decision without hidden chain-of-thought.",
+      },
       aligns: {
         type: "array",
         maxItems: 2,
@@ -225,6 +262,7 @@ export const SUBMIT_TURN_TOOL = {
         },
       },
     },
+    required: ["rationale"],
     additionalProperties: false,
   },
 };

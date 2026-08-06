@@ -85,13 +85,13 @@ jobs:
         env:
           SOURCE_URL: https://github.com/${{ github.repository }}/tree/${{ inputs.source_ref }}
         run: |
-          PATCH=$(jq -cn \
+          jq \
             --arg name "${{ inputs.coworld_name }}" \
             --arg owner "${{ inputs.owner }}" \
             --arg source "$SOURCE_URL" \
-            '{game:{name:$name,owner:$owner,runnable:{source_url:$source}}}')
-          coworld upload-coworld coworld/dist/coworld_manifest.json \
-            --patch "$PATCH" \
+            '.game.name = $name | .game.owner = $owner | .game.runnable.source_url = $source' \
+            coworld/dist/coworld_manifest.json > "$RUNNER_TEMP/coworld-manifest.json"
+          coworld upload-coworld "$RUNNER_TEMP/coworld-manifest.json" \
             --wait-hosted-smoke \
             --wait-certification \
             --certification-timeout-seconds 1800 \

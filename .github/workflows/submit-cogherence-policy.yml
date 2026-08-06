@@ -1,0 +1,76 @@
+name: Submit Cogherence LLM policy
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Submit the uploaded policy to the Cogherence league
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: submit-cogherence-llm-policy
+  cancel-in-progress: false
+
+jobs:
+  build-upload-submit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      POLICY_DIR: policies/yudialex-cogherence-llm
+      POLICY_IMAGE: cogherence-llm-policy:latest
+      POLICY_NAME: yudialex-cogherence-llm
+      LEAGUE_ID: league_c11f80e8-877e-471b-abd2-d91041ec24bf
+      BEDROCK_MODEL: us.anthropic.claude-haiku-4-5-20251001-v1:0
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Test policy
+        working-directory: ${{ env.POLICY_DIR }}
+        run: |
+          npm ci
+          npm test
+
+      - name: Build linux/amd64 image
+        working-directory: ${{ env.POLICY_DIR }}
+        run: docker build --platform linux/amd64 --tag "$POLICY_IMAGE" .
+
+      - name: Install Coworld CLI
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/coworld-cli"
+          "$RUNNER_TEMP/coworld-cli/bin/pip" install 'coworld[auth]==0.1.35'
+          echo "$RUNNER_TEMP/coworld-cli/bin" >> "$GITHUB_PATH"
+
+      - name: Authenticate to Softmax
+        env:
+          SOFTMAX_TOKEN: ${{ secrets.SOFTMAX_TOKEN }}
+        run: |
+          if [ -z "$SOFTMAX_TOKEN" ]; then
+            echo "Missing repository secret SOFTMAX_TOKEN" >&2
+            exit 1
+          fi
+          softmax set-token "$SOFTMAX_TOKEN"
+          softmax status
+
+      - name: Upload policy
+        run: |
+          coworld upload-policy "$POLICY_IMAGE" \
+            --name "$POLICY_NAME" \
+            --tag "source-revision=$GITHUB_SHA" \
+            --use-bedrock \
+            --bedrock-model "$BEDROCK_MODEL"
+
+      - name: Submit to Cogherence
+        if: ${{ inputs.submit }}
+        run: |
+          coworld submit "$POLICY_NAME" \
+            --league "$LEAGUE_ID" \
+            --no-open-browser

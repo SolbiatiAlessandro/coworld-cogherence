@@ -1,0 +1,107 @@
+name: Publish Cogherence Coworld
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Branch, tag, or commit containing the Coworld source
+        required: true
+        default: main
+        type: string
+      coworld_name:
+        description: Softmax Coworld name
+        required: true
+        default: cogherence-conversion-test
+        type: string
+      version:
+        description: Semantic version for the uploaded Coworld
+        required: true
+        default: 0.1.0
+        type: string
+      owner:
+        description: Owner recorded in the Coworld manifest
+        required: true
+        default: lessandro@meta.com
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-cogherence-coworld
+  cancel-in-progress: false
+
+jobs:
+  test-build-upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out selected source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.source_ref }}
+
+      - name: Set up Node
+        uses: actions/setup-node@1e60f620b9541d4c243795c293aaf27e3a6f5405 # v4
+        with:
+          node-version: "22"
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.18.3 --activate
+
+      - name: Install and verify source
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm typecheck
+          pnpm build
+
+      - name: Install Coworld CLI
+        env:
+          PIP_DISABLE_PIP_VERSION_CHECK: "1"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/coworld-cli"
+          "$RUNNER_TEMP/coworld-cli/bin/pip" install 'coworld[auth]==0.1.35'
+          echo "$RUNNER_TEMP/coworld-cli/bin" >> "$GITHUB_PATH"
+
+      - name: Authenticate to Softmax
+        env:
+          SOFTMAX_TOKEN: ${{ secrets.SOFTMAX_TOKEN }}
+        run: |
+          if [ -z "$SOFTMAX_TOKEN" ]; then
+            echo "Missing repository secret SOFTMAX_TOKEN" >&2
+            exit 1
+          fi
+          softmax set-token "$SOFTMAX_TOKEN"
+          softmax status
+
+      - name: Build Coworld image and manifest
+        run: coworld build --project coworld --version "${{ inputs.version }}"
+
+      - name: Upload and certify Coworld
+        env:
+          SOURCE_URL: https://github.com/${{ github.repository }}/tree/${{ inputs.source_ref }}
+        run: |
+          PATCH=$(jq -cn \
+            --arg name "${{ inputs.coworld_name }}" \
+            --arg owner "${{ inputs.owner }}" \
+            --arg source "$SOURCE_URL" \
+            '{game:{name:$name,owner:$owner,runnable:{source_url:$source}}}')
+          coworld upload-coworld coworld/dist/coworld_manifest.json \
+            --patch "$PATCH" \
+            --wait-hosted-smoke \
+            --wait-certification \
+            --certification-timeout-seconds 1800 \
+            | tee "$RUNNER_TEMP/coworld-upload.txt"
+          COWORLD_ID=$(grep -Eo 'cow_[0-9a-f-]+' "$RUNNER_TEMP/coworld-upload.txt" | tail -n 1)
+          if [ -z "$COWORLD_ID" ]; then
+            echo "Upload succeeded but its Coworld ID could not be parsed" >&2
+            exit 1
+          fi
+          echo "### Uploaded Coworld" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Name: ${{ inputs.coworld_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version: ${{ inputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- ID: $COWORLD_ID" >> "$GITHUB_STEP_SUMMARY"

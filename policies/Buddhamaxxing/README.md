@@ -54,6 +54,21 @@ Hosted XP requests should be the next optimization loop. Keep results and logs u
 
 This candidate is intentionally **not submitted to the v0.6.3 league**. It targets the separately uploaded, certified conversion-restored Coworld.
 
+### Uncapped four-seat attempt
+
+- Policy: `Buddhamaxxing:v5`
+- Policy version ID: `36b34a51-b724-45a8-9dd0-3ba384f29687`
+- Policy source commit: `c66c8cce8d5df29097c5761a274edd3edf8504f7`
+- Policy cloud upload: <https://github.com/SolbiatiAlessandro/coworld-cogherence/actions/runs/31222805712>
+- Experience request: `xreq_c28cbe1c-1229-401d-be45-6d7a6bddb271`
+- Episode request: `ereq_d8d73228-e3ad-4a3d-b4ca-f2948829b58e`
+- Hosted cost: `$0.052267`
+- Result: `episode_timeout` after about 62 minutes; the game had reached turn 58 and therefore emitted no results or replay artifact
+
+All four seats attempted Bedrock on every observed turn. Agents 0-2 logged 58 successful decisions each and agent 3 logged 57, with zero scheduled fallbacks, model-error fallbacks, or throttles. The partial run contained 27 Align orders, 16 bids, and two transfers. The uncapped policy path works, but 100 turns cannot finish inside the current hosted episode deadline with the present prompt and response length.
+
+### Completed capped experiment
+
 - Coworld: `cogherence-conversion-test:0.1.0`
 - Coworld ID: `cow_23cc6054-513b-4d2a-ad06-4099ca685c65`
 - Coworld cloud build/upload/certification: <https://github.com/SolbiatiAlessandro/coworld-cogherence/actions/runs/31130876494>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decisionRationale, fallbackTurn, MODEL_TURN_LIMIT, sanitizeTurn, SYSTEM_PROMPT } from "../src/strategy.js";
+import { decisionRationale, fallbackTurn, sanitizeTurn, SYSTEM_PROMPT } from "../src/strategy.js";
 
 function view(overrides = {}) {
   return {
@@ -65,8 +65,4 @@ test("decision rationale is compact and single-line", () => {
   assert.equal(decisionRationale({ rationale: "  Bid 3 because\nwe trail.  " }), "Bid 3 because we trail.");
   assert.equal(decisionRationale({}), "No rationale supplied");
   assert.equal(decisionRationale({ rationale: "x".repeat(700) }).length, 500);
-});
-
-test("hosted LLM horizon covers the formative early game", () => {
-  assert.equal(MODEL_TURN_LIMIT, 15);
 });

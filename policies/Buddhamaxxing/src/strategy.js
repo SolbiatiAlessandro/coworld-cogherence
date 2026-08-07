@@ -7,11 +7,6 @@ const DIRECTIONS = [
   [0, 1],
 ];
 
-// Hosted XP should spend model budget where diplomacy, expansion, and early
-// economic specialization are decided. Later turns use the deterministic legal
-// fallback so full 100-turn replays complete promptly and robustly.
-export const MODEL_TURN_LIMIT = 15;
-
 // Full rule briefing distilled from the Cogherence knowledge-base page and
 // cross-checked against the patched engine. This policy version is an XP-only
 // candidate for the conversion-restored Coworld; v2 remains the league policy
